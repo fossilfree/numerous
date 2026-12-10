@@ -104,6 +104,8 @@ def node_to_ast(n: int, g: MappingsGraph, var_def, ctxread=False, read=True):
                 a_ast = node_to_ast(a, g, var_def, ctxread=ctxread)
                 elts_ast.append(a_ast)
 
+            if na is ast.Set:
+                return ast.Set(elts=elts_ast)
             return na(elts=elts_ast, ctx=g.nodes[n].ctx)
 
         raise TypeError(f'Cannot convert {n},{na}')

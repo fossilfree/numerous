@@ -67,7 +67,7 @@ jobs:
 
   publish:
     name: Publish to PyPI
-    if: github.event_name == 'push' && github.ref == 'refs/heads/master'
+    if: github.repository == 'fossilfree/numerous' && github.event_name == 'push' && github.ref == 'refs/heads/master'
     needs: [test, lint]
     runs-on: ubuntu-22.04
     steps:

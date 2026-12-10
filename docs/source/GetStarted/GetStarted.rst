@@ -6,8 +6,8 @@ simulations of these systems. The Numerous engine is designed to be flexible and
 and can handle a wide range of  system models.
 It is designed to be highly scalable and can handle large, complex models efficiently.
 
-How to install it?
-----------------
+Install with uv
+---------------
 From the repository root, install Python and sync the Version 0.5 environment::
 
     uv python install
@@ -16,7 +16,7 @@ From the repository root, install Python and sync the Version 0.5 environment::
 Quick start
 -----------
 
-Run this example from the repository root with ``uv run python demo.py``::
+Save this example as ``demo.py`` in the repository root and run ``uv run python demo.py``::
 
     from examples.simple_sys_test.simple import SimpleSystem
     from numerous.engine.model import Model

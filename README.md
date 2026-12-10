@@ -17,7 +17,7 @@ The checkout pins CPython 3.15.2. The lockfile records exact dependency versions
 
 ## Run a simulation
 
-Run this script from the repository root with `uv run python demo.py`. The bundled example starts at zero and grows at 0.1 units per second.
+Save this example as `demo.py` in the repository root and run `uv run python demo.py`. The simulated value starts at zero and grows at 0.1 units per second, reaching approximately 1.0 at ten seconds.
 
 ```python
 from examples.simple_sys_test.simple import SimpleSystem
@@ -42,4 +42,4 @@ uv build
 
 GitHub Actions runs tests on eight Ubuntu workers and uploads a JUnit report for each. Run `uv run --locked pytest --store-durations` to refresh the timings used for sharding. Each push and pull request also checks changed Python lines with Flake8. A successful push to upstream `master` builds and uploads the release distributions using the `PYPI_TOKEN` Actions secret.
 
-The project is distributed under the [BSD 3-Clause license](LICENSE.txt).
+The [Numerous documentation](https://numerous.readthedocs.io/) covers equations, systems, and simulations. The project is distributed under the [BSD 3-Clause license](LICENSE.txt).
