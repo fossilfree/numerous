@@ -3,16 +3,16 @@ libraryImageName= mariuscristian/numerous-requirements:${imageVersion}
 
 
 install:
-	pip3 install -e .
+	uv sync --locked
 
 run-tests:
-	python3 -m pytest
+	uv run --locked pytest
 
 run-benchmark:
-	python3 ./benchmark/tst.py 1000 100
+	uv run --locked --group examples python ./benchmark/tst.py 1000 100
 
 benchmark:
-	@echo python3 ./benchmark/tst.py $(filter-out $@,$(MAKECMDGOALS))
+	@echo uv run --locked --group examples python ./benchmark/tst.py $(filter-out $@,$(MAKECMDGOALS))
 
 library-image:
 	docker image build -t ${libraryImageName} .

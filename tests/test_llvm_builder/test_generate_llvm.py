@@ -311,3 +311,17 @@ def test_llvm_idx_write():
 
     assert approx(var_func()) == np.array([1.0, 2.0, 3.0, 4., 100., 6., 7., 8., 9.])
     assert approx(diff(np.array([2.6, 2.2, 2.3]), np.array([0.0]))) == np.array([100, 100., 9.])
+
+
+def test_llvm_models_keep_separate_storage():
+    _, read_first, write_first = LLVMBuilder(
+        initial_values, variable_names, GLOBAL_VARS, STATES, DERIVATIVES
+    ).generate()
+    _, read_second, write_second = LLVMBuilder(
+        initial_values + 10, variable_names, GLOBAL_VARS, STATES, DERIVATIVES
+    ).generate()
+
+    write_first(100.0, 0)
+    write_second(200.0, 1)
+    assert read_first()[:2] == approx([100, 2])
+    assert read_second()[:2] == approx([11, 200])

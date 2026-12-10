@@ -172,7 +172,7 @@ class ASTBuilder:
         pass
 
     def _append_assign_argument(self, arg_id, array_type):
-        return ast.Subscript(value=array_type, slice=ast.Index(value=ast.Constant(value=arg_id)),
+        return ast.Subscript(value=array_type, slice=ast.Constant(value=arg_id),
                              ctx=ast.Load)
 
     def _process_argument(self, q1):
@@ -188,8 +188,7 @@ class ASTBuilder:
         for target_id in target_ids:
             targets.append(
                 ast.Subscript(value=KERNEL_ARRAY,
-                              slice=ast.Index(
-                                  value=ast.Constant(value=self.variable_names[input_args[target_id].name])),
+                              slice=ast.Constant(value=self.variable_names[input_args[target_id].name]),
                               ctx=ast.Store()))
         for arg_id, array_type in arg_ids:
             args.append(self._append_assign_argument(arg_id, array_type))
@@ -214,12 +213,12 @@ class ASTBuilder:
         for target_id in target_ids:
             targets.append(
                 ast.Subscript(value=KERNEL_ARRAY,
-                              slice=ast.Index(value=ast.Constant(value=self.variable_names[input_args[target_id]])),
+                              slice=ast.Constant(value=self.variable_names[input_args[target_id]]),
                               ctx=ast.Store()))
 
         for arg_id in arg_ids:
             args.append(
-                ast.Subscript(value=KERNEL_ARRAY, slice=ast.Index(value=ast.Constant(value=arg_id)),
+                ast.Subscript(value=KERNEL_ARRAY, slice=ast.Constant(value=arg_id),
                               ctx=ast.Load))
 
         if len(targets) > 1:
@@ -262,24 +261,20 @@ class ASTBuilder:
             target_idx = self.variable_names[target[0].name]
             if len(args) == 1:
                 temp = (ast.Assign(targets=[ast.Subscript(value=KERNEL_ARRAY,
-                                                          slice=ast.Index(
-                                                              value=ast.Constant(value=target_idx,
-                                                                                 kind=None)))],
+                                                          slice=ast.Constant(value=target_idx,
+                                                                                 kind=None))],
                                    value=ast.Subscript(value=KERNEL_ARRAY,
-                                                       slice=ast.Index(
-                                                           value=ast.Constant(value=arg_idxs[0],
-                                                                              kind=None))), lineno=0))
+                                                       slice=ast.Constant(value=arg_idxs[0],
+                                                                              kind=None)), lineno=0))
             else:
                 temp = (ast.Assign(targets=[ast.Subscript(value=KERNEL_ARRAY,
-                                                          slice=ast.Index(
-                                                              value=ast.Constant(value=target_idx,
-                                                                                 kind=None)))],
+                                                          slice=ast.Constant(value=target_idx,
+                                                                                 kind=None))],
                                    value=ast.BinOp(left=self._generate_sum_left(arg_idxs[1:]), op=ast.Add(),
                                                    right=ast.Subscript(value=KERNEL_ARRAY,
-                                                                       slice=ast.Index(
-                                                                           value=ast.Constant(
+                                                                       slice=ast.Constant(
                                                                                value=arg_idxs[0],
-                                                                               kind=None)))), lineno=0))
+                                                                               kind=None))), lineno=0))
             setattr(temp, 'cnd', False)
 
             self.body.append(temp)
@@ -288,8 +283,7 @@ class ASTBuilder:
         if len(arg_idxs) > 0:
             return ast.BinOp(left=self._generate_sum_left(arg_idxs[1:]), op=ast.Add(),
                              right=ast.Subscript(value=KERNEL_ARRAY,
-                                                 slice=ast.Index(
-                                                     value=ast.Constant(value=arg_idxs[0], kind=None))))
+                                                 slice=ast.Constant(value=arg_idxs[0], kind=None)))
         else:
             ## adding 0 if no summation arguments left
             return ast.Constant(value=0, kind=None)
@@ -314,23 +308,22 @@ class ASTBuilder:
 
         for target_id in target_ids:
             targets.append(ast.Subscript(value=KERNEL_ARRAY,
-                                         slice=ast.Index(
-                                             value=ast.BinOp(
+                                         slice=ast.BinOp(
                                                  left=ast.Constant(value=target_id + strart_idx),
                                                  op=ast.Add(),
                                                  right=ast.BinOp(left=ast.Constant(value=arg_length, kind=None),
                                                                  op=ast.Mult(),
-                                                                 right=ast.Name(id='i', ctx=ast.Load())))),
+                                                                 right=ast.Name(id='i', ctx=ast.Load()))),
                                          ctx=ast.Store()))
 
         for arg_id in arg_ids:
             args.append(
-                ast.Subscript(value=KERNEL_ARRAY, slice=ast.Index(value=ast.BinOp(
+                ast.Subscript(value=KERNEL_ARRAY, slice=ast.BinOp(
                     left=ast.Constant(value=arg_id + strart_idx),
                     op=ast.Add(),
                     right=ast.BinOp(left=ast.Constant(value=arg_length, kind=None),
                                     op=ast.Mult(),
-                                    right=ast.Name(id='i', ctx=ast.Load())))),
+                                    right=ast.Name(id='i', ctx=ast.Load()))),
                               ctx=ast.Load))
         if len(targets) > 1:
             return ast.Assign(targets=[ast.Tuple(elts=targets)],

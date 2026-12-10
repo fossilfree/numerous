@@ -2,3 +2,7 @@
 */.idea/*
 */env/*
 *.pyc
+.venv/
+*.egg-info/
+/build/
+/dist/

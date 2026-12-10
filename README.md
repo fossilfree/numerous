@@ -1,54 +1,45 @@
-<img src="https://framerusercontent.com/modules/0NBlkpwGRAx5GVr0Qowa/WoxIE6GzMmPgU6UV3heH/assets/JlHMAnfxSjyEebKRUvDVAubjBdE.jpg" width="400" height="200">
+# Numerous Engine
 
-[![CircleCI](https://circleci.com/gh/fossilfree/numerous.svg?style=shield)](https://circleci.com/gh/fossilfree/numerous)
----------------------------------------------------------------------------------------------------
+[![CI](https://github.com/fossilfree/numerous/actions/workflows/ci.yml/badge.svg)](https://github.com/fossilfree/numerous/actions/workflows/ci.yml)
 
-Numerous — an object-oriented modelling and simulation engine 
-================================================================
+Numerous is a Python engine for modelling and simulating physical systems. Define equations on reusable components, connect them into a subsystem, and integrate the resulting model. The engine can compile equations with LLVM and records simulation results in a pandas-backed historian.
 
-Reasons for developing a python-based object-oriented simulation engine 
+## Get started with Version 0.5
 
-The arguments for a python simulation engine are numerous: 
+From a checkout of this branch, install the pinned Python interpreter and dependencies with [uv](https://docs.astral.sh/uv/getting-started/installation/).
 
-* In order to take advantage of cloud based computing power a run-anywhere solution is preferred
-* Open-source to eliminate the need of complex licenses for deploying thousands of simulations
-* Direct connection with machine-learning and artificial intelligence libraries through the most popular programming language for data science
-* Leveraging packages from the vast community seamlessly
-
-
-Philosophy and Motivation for Object-Oriented Modelling
---------------------------------------------------------
-
-As systems becomes complex the number of equations and variables grow fast and the overview is lost for the model developer. The idea behind this engine is to allow the model developer focus on one familiar object at a time and setup simulations for validation – and then combine these objects together to form complex interacting systems in a simple way where all the general tedious work is handled by the engine. 
-
-Quick start
---------------------------------------------------------
-To install using pip use `pip install numerous-engine`
-
-
-You can get started quickly here with a simple example:
-
-```python
-from numerous.engine import model, simulation
-from numerous.examples.dampened_oscillator.dampened_oscillator import OscillatorSystem
-#Define simulation
-s = simulation.Simulation(
-     model.Model(OscillatorSystem('system')),
-    t_start=0, t_stop=10, num=100, num_inner=100, max_step=0.1
-)
-#Solve
-s.solve()
-simulation_result = s.model.historian_df
+```sh
+uv python install
+uv sync --locked
 ```
 
+The checkout pins CPython 3.15.2. The lockfile records exact dependency versions for development, CI, and optional tools.
 
-Or follow one of our comprehensive tutorials: 
+## Run a simulation
 
- * [Bouncing_Ball](https://github.com/fossilfree/numerous/blob/master/examples/Bouncing_Ball/Bouncing%20Ball%20Example.ipynb)
-	a model of a ball dropping from a certain height and bouncing off the ground, until it finally comes to rest
- * [Two_Tanks_System](https://github.com/fossilfree/numerous/blob/master/examples/Two_Tanks_System/TwoTanks_System.ipynb)
-	two tanks are placed on top of each other and connected by a valve.
+Save this example as `demo.py` in the repository root and run `uv run python demo.py`. The simulated value starts at zero and grows at 0.1 units per second, reaching approximately 1.0 at ten seconds.
 
-Documentation can be found on [readthedocs](https://numerous.readthedocs.io/).
+```python
+from examples.simple_sys_test.simple import SimpleSystem
+from numerous.engine.model import Model
+from numerous.engine.simulation import Simulation
 
-Or you can get familiar with the concepts we have used to abstract away building complex interacting systems right inside python. 
+model = Model(SimpleSystem("system", k=0.1))
+simulation = Simulation(model, t_start=0, t_stop=10, num=100)
+simulation.solve()
+print(model.historian_df["system.simple0.mechanics.x"].iloc[-1])
+```
+
+The [bouncing-ball notebook](examples/Bouncing_Ball/Bouncing%20Ball%20Example.ipynb) illustrates events and impacts. The [two-tanks notebook](examples/Two_Tanks_System/TwoTanks_System.ipynb) illustrates coupled components. Plotting dependencies are available with `uv sync --locked --group examples`.
+
+## Development
+
+```sh
+uv run --locked pytest
+uv run --locked --group docs sphinx-build -b html docs/source docs/build/html
+uv build
+```
+
+GitHub Actions runs tests on eight Ubuntu workers and uploads a JUnit report for each. Run `uv run --locked pytest --store-durations` to refresh the timings used for sharding. Each push and pull request also checks changed Python lines with Flake8. A successful push to upstream `master` builds and uploads the release distributions using the `PYPI_TOKEN` Actions secret.
+
+The [Numerous documentation](https://numerous.readthedocs.io/) covers equations, systems, and simulations. The project is distributed under the [BSD 3-Clause license](LICENSE.txt).

@@ -6,30 +6,26 @@ simulations of these systems. The Numerous engine is designed to be flexible and
 and can handle a wide range of  system models.
 It is designed to be highly scalable and can handle large, complex models efficiently.
 
-How to install it?
-----------------
-To install using pip use::
+Install with uv
+---------------
+From the repository root, install Python and sync the Version 0.5 environment::
 
-$pip install numerous-engine
-
+    uv python install
+    uv sync --locked
 
 Quick start
-----------------
-You can get started quickly here with a simple example:
+-----------
 
-.. code::
+Save this example as ``demo.py`` in the repository root and run ``uv run python demo.py``::
 
-    from numerous.engine import model, simulation
-    from numerous.examples.dampened_oscillator.dampened_oscillator import OscillatorSystem
-    #Define simulation
-    s = simulation.Simulation(
-         model.Model(OscillatorSystem('system')),
-        t_start=0, t_stop=10, num=100, num_inner=100, max_step=0.1
-    )
-    #Solve
-    s.solve()
-    simulation_result = s.model.historian_df
+    from examples.simple_sys_test.simple import SimpleSystem
+    from numerous.engine.model import Model
+    from numerous.engine.simulation import Simulation
 
+    model = Model(SimpleSystem("system", k=0.1))
+    simulation = Simulation(model, t_start=0, t_stop=10, num=100)
+    simulation.solve()
+    print(model.historian_df["system.simple0.mechanics.x"].iloc[-1])
 
 Or follow one of our comprehensive tutorials:
 

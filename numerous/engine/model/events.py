@@ -46,7 +46,7 @@ def generate_event_condition_ast(event_functions: list[Union[StateEvent, Timesta
 
     return njit_and_compile_function(body_r, from_imports, compiled_functions=compiled_functions,
                                      closurevariables=closurevariables), np.array(
-        directions_array, dtype=np.float)
+        directions_array, dtype=np.float64)
 
 
 class VariablesVisitor(ast.NodeVisitor):

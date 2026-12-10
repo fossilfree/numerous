@@ -6,7 +6,7 @@ exclude =
     build,
     dist
 ignore =
-    E501,  # line too long
+    E501,
     ANN101,
     ANN002,
     ANN003,
