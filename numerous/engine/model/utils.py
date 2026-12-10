@@ -81,10 +81,5 @@ def njit_and_compile_function(func: ast.FunctionDef, from_imports: list[(str, st
 
 
 def wrap_function(name, body, args, decorators):
-    f = ast.FunctionDef(name)
-    f.body = body
-    f.decorator_list = decorators
-    f.args = args
-    f.lineno = 0
-    f.col_offset = 0
-    return f
+    return ast.FunctionDef(name=name, args=args, body=body, decorator_list=decorators,
+                           lineno=0, col_offset=0)
