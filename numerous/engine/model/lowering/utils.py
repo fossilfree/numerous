@@ -31,7 +31,7 @@ def wrap_module(body):
 
 def generate_code_file(mod_body, file, imports, external_functions_source=False, names="#"):
     for (module, name) in imports.as_imports:
-        mod_body.insert(0, ast.Import(names=[ast.alias(name=module, asname=name)], level=0))
+        mod_body.insert(0, ast.Import(names=[ast.alias(name=module, asname=name)]))
     for (module, name) in imports.from_imports:
         mod_body.insert(0, ast.ImportFrom(module=module, names=[ast.alias(name=name, asname=None)], level=0))
     if external_functions_source:
@@ -95,7 +95,7 @@ class Vardef:
             _ctx = ast.Store()
         if self.llvm:
             return ast.Subscript(
-                slice=ast.Index(value=ast.Constant(value=0, lineno=0, col_offset=0), lineno=0, col_offset=0),
+                slice=ast.Constant(value=0, lineno=0, col_offset=0),
                 value=ast.Call(
                     args=[ast.Name(id=var.replace('scope.', 's_'), lineno=0, col_offset=0, ctx=ast.Load()),
                           ast.Tuple(ctx=ast.Load(), elts=[ast.Constant(value=1, lineno=0, col_offset=0)], lineno=0,

@@ -15,7 +15,7 @@ import numpy as np
 
 import llvmlite.ir as ll
 
-from numerous.engine.model.lowering.llvm_initializer import create_execution_engine, llvm
+from numerous.engine.model.lowering.llvm_initializer import create_execution_engine, llvm, optimize_module
 
 
 LISTING_FILEPATH = "tmp/listings/"
@@ -159,20 +159,12 @@ class LLVMBuilder:
             self.equations_llvm.append(str(self.module))
             for i, ll_code in enumerate(self.equations_llvm):
                 llmod_saved = llvm.parse_assembly(ll_code)
-                pmb = llvm.create_pass_manager_builder()
-                pmb.opt_level = 3
-                pm = llvm.create_module_pass_manager()
-                pmb.populate(pm)
-                pm.run(llmod_saved)
+                optimize_module(llmod_saved, speed_level=3)
                 self.equations_llvm_opt.append(str(llmod_saved))
 
         llmod = llvm.parse_assembly(str(self.module))
 
-        pmb = llvm.create_pass_manager_builder()
-        pmb.opt_level = 1
-        pm = llvm.create_module_pass_manager()
-        pmb.populate(pm)
-        pm.run(llmod)
+        optimize_module(llmod, speed_level=1)
 
         engine = create_execution_engine()
         engine.add_module(llmod)

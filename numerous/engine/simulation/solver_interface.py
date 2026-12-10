@@ -34,18 +34,23 @@ class NumerousEngineEventHandler(EventHandler):
         self._model = model
         self._nm = nm
 
-    def handle_solve_event(self, interface, event_id: SolveEvent, t: float):
-        if event_id == SolveEvent.Historian:
-            self._model.create_historian_df()
-            self._nm.historian_reinit()
-        elif event_id == SolveEvent.ExternalDataUpdate:
-            self._load_external_data(t)
-        elif event_id == SolveEvent.HistorianAndExternalUpdate:
-            self._model.create_historian_df()
-            self._nm.historian_reinit()
-            self._load_external_data(t)
+    def post_init(self, t0):
+        pass
 
-    def _load_external_data(self, t):
+    def reset_solution(self):
+        pass
+
+    def handle_post_external_time_event(self, info, t):
+        pass
+
+    def handle_post_external_state_event(self, info, t):
+        pass
+
+    def handle_external_historian_update(self, info, t):
+        self._model.create_historian_df()
+        self._nm.historian_reinit()
+
+    def handle_external_data_update(self, info, t):
         is_external_data = self._model.external_mappings.load_new_external_data_batch(t)
         external_mappings_numpy = self._model.external_mappings.external_mappings_numpy
         external_mappings_time = self._model.external_mappings.external_mappings_time

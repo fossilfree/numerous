@@ -242,7 +242,7 @@ def compiled_function_from_graph_generic_llvm(g: Graph, var_def_, imports,
 
     body = []
     for (module, g.label) in imports.as_imports:
-        body.append(ast.Import(names=[ast.alias(name=module, asname=g.label)], lineno=0, col_offset=0, level=0))
+        body.append(ast.Import(names=[ast.alias(name=module, asname=g.label)], lineno=0, col_offset=0))
     for (module, g.label) in imports.from_imports:
         body.append(
             ast.ImportFrom(module=module, names=[ast.alias(name=g.label, asname=None)], lineno=0, col_offset=0,
@@ -253,7 +253,7 @@ def compiled_function_from_graph_generic_llvm(g: Graph, var_def_, imports,
 
     func = wrap_function(wrapper_name, body, decorators=[],
                          args=ast.arguments(posonlyargs=[], args=[], vararg=None, defaults=[],
-                                            kwonlyargs=[], kw_defaults=[], lineno=0, kwarg=None))
+                                            kwonlyargs=[], kw_defaults=[], kwarg=None))
 
     tree = replace_closure_function(func, replacements, get_eq_prefix())
     tree = ast.parse(tree, mode='exec')

@@ -64,7 +64,7 @@ def njit_and_compile_function(func: ast.FunctionDef, from_imports: list[(str, st
     wrapper_name = fname + '1'
     func = wrap_function(fname + '1', body, decorators=[],
                          args=ast.arguments(posonlyargs=[], args=[], vararg=None, defaults=[],
-                                            kwonlyargs=[], kw_defaults=[], lineno=0, kwarg=None))
+                                            kwonlyargs=[], kw_defaults=[], kwarg=None))
     module_func = ast.Module(body=[func], type_ignores=[])
     code = compile(ast.parse(ast.unparse(module_func)), filename='event_storage', mode='exec')
     if compiled_functions:

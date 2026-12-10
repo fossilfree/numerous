@@ -5,9 +5,7 @@ import ast
 import pandas
 from fmpy import read_model_description, extract
 
-from fmpy.fmi1 import printLogMessage
-from fmpy.fmi2 import FMU2Model, fmi2CallbackFunctions, fmi2CallbackLoggerTYPE, fmi2CallbackAllocateMemoryTYPE, \
-    fmi2CallbackFreeMemoryTYPE, fmi2Boolean, fmi2EventInfo, allocateMemory, freeMemory
+from fmpy.fmi2 import FMU2Model, fmi2Boolean, fmi2EventInfo
 from fmpy.simulation import apply_start_values, Input
 from fmpy.util import auto_interval
 
@@ -45,7 +43,6 @@ class FMU_Subsystem(Subsystem, EquationBase):
         step_size = None
         output_interval = None
         start_values = start_values
-        apply_default_start_values = False
         input = input
         namespace_ = "t1"
         debug_logging = False
@@ -84,17 +81,11 @@ class FMU_Subsystem(Subsystem, EquationBase):
             'instanceName': None,
             'fmiCallLogger': fmi_call_logger
         }
-        logger = printLogMessage
-        callbacks = fmi2CallbackFunctions()
-        callbacks.logger = fmi2CallbackLoggerTYPE(logger)
-        callbacks.allocateMemory = fmi2CallbackAllocateMemoryTYPE(allocateMemory)
-        callbacks.freeMemory = fmi2CallbackFreeMemoryTYPE(freeMemory)
-
         fmu_args['modelIdentifier'] = model_description.modelExchange.modelIdentifier
 
         fmu = FMU2Model(**fmu_args)
         self.fmu = fmu
-        fmu.instantiate(visible=visible, callbacks=callbacks, loggingOn=debug_logging)
+        fmu.instantiate(visible=visible, loggingOn=debug_logging)
 
         if output_interval is None:
             if step_size is None:
@@ -114,7 +105,7 @@ class FMU_Subsystem(Subsystem, EquationBase):
 
         input = Input(fmu, model_description, input)
 
-        apply_start_values(fmu, model_description, start_values, apply_default_start_values)
+        apply_start_values(fmu, model_description, start_values)
 
         fmu.enterInitializationMode()
         input.apply(start_time)

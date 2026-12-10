@@ -41,9 +41,9 @@ author = 'Artem Chupryna, EnergyMachines ApS'
 
 # The short X.Y version
 ##TODO version should be in main code
-version = '0.4'
+version = '0.5'
 # The full version, including alpha/beta/rc tags
-release = ''
+release = '0.5.0'
 
 
 # -- General configuration ---------------------------------------------------

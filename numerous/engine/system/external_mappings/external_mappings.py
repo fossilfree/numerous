@@ -67,7 +67,7 @@ class ExternalMapping:
 
     def store_mappings(self):
         self.external_df_idx = np.array(self.external_df_idx, dtype=np.int64)
-        self.interpolation_info = np.array(self.interpolation_info, dtype=np.bool)
+        self.interpolation_info = np.array(self.interpolation_info, dtype=np.bool_)
 
     def add_df_idx(self, variables, var_id, system_id):
         for i, external_column in enumerate(self.external_columns):

@@ -1,7 +1,0 @@
-# Python 3.10 scientific stack used to verify this suite with NumPy 1.22.
-numba==0.56.4
-llvmlite==0.39.1
-networkx==2.8.8
-pandas==1.5.3
-pytest==7.4.4
-scipy==1.10.1

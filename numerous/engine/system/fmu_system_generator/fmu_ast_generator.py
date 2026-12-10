@@ -38,8 +38,7 @@ def generate_fmu_eval(input_args, zero_assign_ptrs, output_ptrs, parameters_retu
             eq_call_args.append(ast.Name(id=arg_id, ctx=ast.Load()))
 
     eq_call_args.append(ast.Name(id="_time", ctx=ast.Load()))
-    eq_expr = [ast.Expr(value=ast.Call(func=ast.Name(id=EQ_CALL), args=eq_call_args, keywords=[], ctx=ast.Load()),
-                        keywords=[])]
+    eq_expr = [ast.Expr(value=ast.Call(func=ast.Name(id=EQ_CALL), args=eq_call_args, keywords=[]))]
     return_elts = []
     return_exp = []
     for zero_assign_ptr, arr_id in output_ptrs:
@@ -54,9 +53,9 @@ def generate_fmu_eval(input_args, zero_assign_ptrs, output_ptrs, parameters_retu
         _keywords = ast.keyword(arg=DTYPE, value=dtype_kw)
         return_elts.append(carray_call(add_address_as_void_pointer(zero_assign_ptr), shape, _keywords))
     if len(return_elts) > 1:
-        return_exp = [ast.Return(value=ast.Tuple(elts=return_elts), ctx=ast.Load())]
+        return_exp = [ast.Return(value=ast.Tuple(elts=return_elts))]
     if len(return_elts) == 1:
-        return_exp = [ast.Return(value=return_elts[0], ctx=ast.Load())]
+        return_exp = [ast.Return(value=return_elts[0])]
 
     decorator_list = [ast.Call(func=ast.Name(id=NUMEROUS_FUNCTION, ctx=ast.Load()), args=[], keywords=[])]
     return ast.FunctionDef(name='fmu_eval', args=args, body=zero_assigns + eq_expr + return_exp,
@@ -82,8 +81,7 @@ def _generate_fet_real_expr():
     return ast.Expr(value=ast.Call(func=ast.Name(id='getreal', ctx=ast.Load()),
                                    args=[ast.Name(id='component', ctx=ast.Load()), ast.Name(id='vr', ctx=ast.Load()),
                                          ast.Name(id='len_q', ctx=ast.Load()), ast.Name(id='value', ctx=ast.Load())],
-                                   keywords=[]),
-                    keywords=[])
+                                   keywords=[]))
 
 
 def _generate_pointer(attr):
@@ -165,8 +163,7 @@ def generate_eval_llvm(assign_ptrs, output_args, states_idx, var_order: list, ou
     body.append(ast.Expr(value=ast.Call(func=ast.Name(id='completedIntegratorStep', ctx=ast.Load()),
                                         args=[ast.Name(id='component', ctx=ast.Load()), ast.Constant(value=1),
                                               ast.Name(id='event', ctx=ast.Load()),
-                                              ast.Name(id='term', ctx=ast.Load())], keywords=[]),
-                         keywords=[]))
+                                              ast.Name(id='term', ctx=ast.Load())], keywords=[])))
     body.append(_generate_fet_real_expr())
     return_elts = []
     for idx, (assign_ptr, arr_id) in enumerate(assign_ptrs):

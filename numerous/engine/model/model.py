@@ -753,7 +753,7 @@ class Model:
                                              self.derivatives_idx,
                                              self.state_idx,
                                              np.array([v.value for v in self.global_variables.values()],
-                                                      dtype=np.float),
+                                                      dtype=np.float64),
                                              number_of_timesteps,
                                              start_time,
                                              self.historian.get_historian_max_size(number_of_timesteps,

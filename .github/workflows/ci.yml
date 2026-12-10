@@ -18,17 +18,12 @@ jobs:
         shard: [1, 2, 3, 4, 5, 6, 7, 8]
     steps:
       - uses: actions/checkout@v7
-      - uses: actions/setup-python@v7
+      - uses: astral-sh/setup-uv@v10
         with:
-          python-version: '3.10'
-          cache: pip
-          cache-dependency-path: |
-            requirements.txt
-            .github/test-constraints.txt
-      - name: Install test dependencies
-        run: python -m pip install -c .github/test-constraints.txt -r requirements.txt pytest-split==0.10.0
+          version: "0.13.14"
+      - run: uv sync --locked
       - name: Run tests
-        run: python -m pytest -v --splits 8 --group ${{ matrix.shard }} --splitting-algorithm least_duration --junitxml=test-results/junit.xml
+        run: uv run --locked pytest -v --splits 8 --group ${{ matrix.shard }} --splitting-algorithm least_duration --junitxml=test-results/junit.xml
       - name: Upload JUnit report
         if: ${{ !cancelled() && hashFiles('test-results/junit.xml') != '' }}
         uses: actions/upload-artifact@v7
@@ -48,10 +43,10 @@ jobs:
       - uses: actions/checkout@v7
         with:
           fetch-depth: 0
-      - uses: actions/setup-python@v7
+      - uses: astral-sh/setup-uv@v10
         with:
-          python-version: '3.10'
-      - run: python -m pip install -r linters/linter_requirements.txt
+          version: "0.13.14"
+      - run: uv sync --locked --only-group dev
       - name: Lint changed lines
         shell: bash
         env:
@@ -68,7 +63,7 @@ jobs:
           elif ! git cat-file -e "$base^{commit}" 2>/dev/null; then
             git fetch --no-tags origin "$base"
           fi
-          git diff --diff-filter=ACMR -U0 "$base" HEAD -- '*.py' | lint-diffs --strict
+          git diff --diff-filter=ACMR -U0 "$base" HEAD -- '*.py' | uv run --locked --only-group dev lint-diffs --strict
 
   publish:
     name: Publish to PyPI
@@ -77,16 +72,14 @@ jobs:
     runs-on: ubuntu-22.04
     steps:
       - uses: actions/checkout@v7
-      - uses: actions/setup-python@v7
+      - uses: astral-sh/setup-uv@v10
         with:
-          python-version: '3.10'
-      - run: python -m pip install build twine
+          version: "0.13.14"
       - name: Build and check distributions
         run: |
-          python -m build
-          python -m twine check dist/*
+          uv build
+          uv run --locked --only-group release twine check dist/*
       - name: Upload distributions
         env:
-          TWINE_USERNAME: __token__
-          TWINE_PASSWORD: ${{ secrets.PYPI_TOKEN }}
-        run: python -m twine upload --non-interactive --skip-existing dist/*
+          UV_PUBLISH_TOKEN: ${{ secrets.PYPI_TOKEN }}
+        run: uv publish --check-url https://pypi.org/simple/
