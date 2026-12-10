@@ -7,7 +7,7 @@ from fmpy import read_model_description, extract
 
 from fmpy.fmi1 import printLogMessage
 from fmpy.fmi2 import FMU2Model, fmi2CallbackFunctions, fmi2CallbackLoggerTYPE, fmi2CallbackAllocateMemoryTYPE, \
-    fmi2CallbackFreeMemoryTYPE, allocateMemory, freeMemory
+    fmi2CallbackFreeMemoryTYPE, fmi2Boolean, fmi2EventInfo, allocateMemory, freeMemory
 from fmpy.simulation import apply_start_values, Input
 from fmpy.util import auto_interval
 
@@ -134,9 +134,15 @@ class FMU_Subsystem(Subsystem, EquationBase):
         fmi2FreeInstance.argtypes = [ctypes.c_void_p]
         fmi2FreeInstance.restype = ctypes.c_uint
 
+        # Generated native callbacks use these addresses after construction.
+        self._enter_event_mode = fmi2Boolean()
+        self._terminate_simulation = fmi2Boolean()
+        event_1_ptr = ctypes.addressof(self._enter_event_mode)
+        term_1_ptr = ctypes.addressof(self._terminate_simulation)
+
         @njit()
         def completedIntegratorStep_():
-            completedIntegratorStep(component, 1, 0, 0)
+            completedIntegratorStep(component, 1, event_1_ptr, term_1_ptr)
 
         def fmi2Terminate_():
             fmi2Terminate(component)
@@ -152,10 +158,6 @@ class FMU_Subsystem(Subsystem, EquationBase):
         var_order = [x.valueReference for x in model_description.modelVariables
                      if x.valueReference in self.value_ref_used and (x.type != "String" and x.type != "Boolean")]
 
-        term_1 = np.array([0], dtype=np.int32)
-        term_1_ptr = term_1.ctypes.data
-        event_1 = np.array([0], dtype=np.int32)
-        event_1_ptr = event_1.ctypes.data
         var_array = []
         ptr_var_array = []
         idx_tuple_array = []
@@ -274,17 +276,8 @@ class FMU_Subsystem(Subsystem, EquationBase):
             event_cond_2.lines = ast.unparse(ast.Module(body=[f2], type_ignores=[]))
             event_cond_wrapped.append(event_cond_2)
 
-        class EventInfo(ctypes.Structure):
-
-            _fields_ = [('newDiscreteStatesNeeded', ctypes.c_int8),
-                        ('terminateSimulation', ctypes.c_int8),
-                        ('nominalsOfContinuousStatesChanged', ctypes.c_int8),
-                        ('valuesOfContinuousStatesChanged', ctypes.c_int8),
-                        ('nextEventTimeDefined', ctypes.c_int8),
-                        ('nextEventTime', ctypes.c_double)]
-
-        event_info = EventInfo()
-        q_ptr = ctypes.addressof(event_info)
+        self._event_info = fmi2EventInfo()
+        q_ptr = ctypes.addressof(self._event_info)
 
         a, b = generate_action_event(len_q, var_order)
         module_func = ast.Module(body=[a, b], type_ignores=[])

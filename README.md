@@ -1,6 +1,6 @@
 <img src="https://framerusercontent.com/modules/0NBlkpwGRAx5GVr0Qowa/WoxIE6GzMmPgU6UV3heH/assets/JlHMAnfxSjyEebKRUvDVAubjBdE.jpg" width="400" height="200">
 
-[![CircleCI](https://circleci.com/gh/fossilfree/numerous.svg?style=shield)](https://circleci.com/gh/fossilfree/numerous)
+[![CI](https://github.com/fossilfree/numerous/actions/workflows/ci.yml/badge.svg)](https://github.com/fossilfree/numerous/actions/workflows/ci.yml)
 ---------------------------------------------------------------------------------------------------
 
 Numerous — an object-oriented modelling and simulation engine 
@@ -52,3 +52,15 @@ Or follow one of our comprehensive tutorials:
 Documentation can be found on [readthedocs](https://numerous.readthedocs.io/).
 
 Or you can get familiar with the concepts we have used to abstract away building complex interacting systems right inside python. 
+
+Continuous integration
+----------------------
+
+GitHub Actions runs the Python 3.10 suite on Ubuntu across eight jobs and uploads a JUnit report for each. The jobs use the timings in `.test_durations` to balance the work. To refresh them, install the test dependencies and run the entire suite from the repository root.
+
+```sh
+python -m pip install -c .github/test-constraints.txt -r requirements.txt pytest-split==0.10.0
+python -m pytest --store-durations
+```
+
+Pull requests and branch pushes also run Flake8 on changed lines. After tests and lint pass on a push to `master`, the release job builds the source distribution and wheel and uploads new distributions to PyPI using the `PYPI_TOKEN` GitHub Actions secret.

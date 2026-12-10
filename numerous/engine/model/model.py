@@ -5,13 +5,12 @@ import sys
 
 from typing import Optional, Callable
 
-from ctypes import CFUNCTYPE, c_int64, POINTER, c_double, c_void_p
 
 import numpy as np
 import time
 import uuid
 
-from numba import njit, carray
+from numba import njit
 import numpy.typing as npt
 from numba.core.registry import CPUDispatcher
 
@@ -43,7 +42,8 @@ from numerous.engine.system import SetNamespace
 
 from numerous.utils import logger as log
 
-from numerous.engine.model.lowering.llvm_initializer import ee, llvm
+from numerous.engine.model.lowering.llvm_builder import bind_model_functions
+from numerous.engine.model.lowering.llvm_initializer import create_execution_engine, llvm
 
 
 class ModelNamespace:
@@ -778,41 +778,11 @@ class Model:
         return self.numba_model
 
     def _set_functions(self, equations_llvm_opt, n_deriv, max_var):
+        engine = create_execution_engine()
         for equation in equations_llvm_opt:
             llmod2 = llvm.parse_assembly(equation)
-            ee.add_module(llmod2)
-        ee.finalize_object()
-        cfptr = ee.get_function_address("kernel")
-
-        cfptr_var_r = ee.get_function_address("vars_r")
-        cfptr_var_w = ee.get_function_address("vars_w")
-
-        c_float_type = type(np.ctypeslib.as_ctypes(np.float64()))
-
-        diff_ = CFUNCTYPE(POINTER(c_float_type), POINTER(c_float_type), POINTER(c_float_type))(cfptr)
-
-        vars_r = CFUNCTYPE(POINTER(c_float_type), c_int64)(cfptr_var_r)
-
-        vars_w = CFUNCTYPE(c_void_p, c_double, c_int64)(cfptr_var_w)
-
-        n_deriv = n_deriv
-        max_var = max_var
-
-        @njit('float64[:](float64[:],float64[:])')
-        def compiled_compute(y, global_vars):
-            deriv_pointer = diff_(y.ctypes, global_vars.ctypes)
-            return carray(deriv_pointer, (n_deriv,)).copy()
-
-        @njit('float64[:]()')
-        def var_func():
-            variables_pointer = vars_r(0)
-            variables_array = carray(variables_pointer, (max_var,))
-
-            return variables_array.copy()
-
-        @njit('void(float64,int64)')
-        def var_write(var, idx):
-            vars_w(var, idx)
+            engine.add_module(llmod2)
+        compiled_compute, var_func, var_write = bind_model_functions(engine, n_deriv, max_var)
 
         def c1(self, array_):
             return compiled_compute(array_, self.global_vars)

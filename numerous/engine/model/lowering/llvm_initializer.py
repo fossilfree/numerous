@@ -9,6 +9,9 @@ if NUMEROUS_LLVM_DEBUGGING:
 llvm.initialize()
 llvm.initialize_native_target()
 llvm.initialize_native_asmprinter()
-llvmmodule = llvm.parse_assembly("")
-target_machine = llvm.Target.from_default_triple().create_target_machine()
-ee = llvm.create_mcjit_compiler(llvmmodule, target_machine)
+
+
+def create_execution_engine():
+    target = llvm.Target.from_default_triple()
+    machine = target.create_target_machine(jit=True)
+    return llvm.create_mcjit_compiler(llvm.parse_assembly(""), machine)

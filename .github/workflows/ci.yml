@@ -1,0 +1,92 @@
+name: CI
+
+on:
+  push:
+    branches: ['**']
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  test:
+    name: Tests (${{ matrix.shard }}/8)
+    runs-on: ubuntu-22.04
+    strategy:
+      fail-fast: false
+      matrix:
+        shard: [1, 2, 3, 4, 5, 6, 7, 8]
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-python@v7
+        with:
+          python-version: '3.10'
+          cache: pip
+          cache-dependency-path: |
+            requirements.txt
+            .github/test-constraints.txt
+      - name: Install test dependencies
+        run: python -m pip install -c .github/test-constraints.txt -r requirements.txt pytest-split==0.10.0
+      - name: Run tests
+        run: python -m pytest -v --splits 8 --group ${{ matrix.shard }} --splitting-algorithm least_duration --junitxml=test-results/junit.xml
+      - name: Upload JUnit report
+        if: ${{ !cancelled() && hashFiles('test-results/junit.xml') != '' }}
+        uses: actions/upload-artifact@v7
+        with:
+          name: junit-${{ matrix.shard }}
+          path: test-results/junit.xml
+      - name: Report peak memory
+        if: ${{ !cancelled() }}
+        run: |
+          for file in /sys/fs/cgroup/memory.peak /sys/fs/cgroup/memory/memory.max_usage_in_bytes; do
+            if [[ -r "$file" ]]; then cat "$file"; break; fi
+          done
+
+  lint:
+    runs-on: ubuntu-22.04
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          fetch-depth: 0
+      - uses: actions/setup-python@v7
+        with:
+          python-version: '3.10'
+      - run: python -m pip install -r linters/linter_requirements.txt
+      - name: Lint changed lines
+        shell: bash
+        env:
+          BASE_SHA: ${{ github.event.pull_request.base.sha || github.event.before }}
+          DEFAULT_BRANCH: ${{ github.event.repository.default_branch }}
+        run: |
+          base="$BASE_SHA"
+          if [[ "$base" =~ ^0+$ ]]; then
+            if [[ "$GITHUB_REF_NAME" != "$DEFAULT_BRANCH" ]] && git show-ref --verify --quiet "refs/remotes/origin/$DEFAULT_BRANCH"; then
+              base=$(git merge-base HEAD "origin/$DEFAULT_BRANCH")
+            else
+              base=$(git hash-object -t tree -w /dev/null)
+            fi
+          elif ! git cat-file -e "$base^{commit}" 2>/dev/null; then
+            git fetch --no-tags origin "$base"
+          fi
+          git diff --diff-filter=ACMR -U0 "$base" HEAD -- '*.py' | lint-diffs --strict
+
+  publish:
+    name: Publish to PyPI
+    if: github.event_name == 'push' && github.ref == 'refs/heads/master'
+    needs: [test, lint]
+    runs-on: ubuntu-22.04
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-python@v7
+        with:
+          python-version: '3.10'
+      - run: python -m pip install build twine
+      - name: Build and check distributions
+        run: |
+          python -m build
+          python -m twine check dist/*
+      - name: Upload distributions
+        env:
+          TWINE_USERNAME: __token__
+          TWINE_PASSWORD: ${{ secrets.PYPI_TOKEN }}
+        run: python -m twine upload --non-interactive --skip-existing dist/*

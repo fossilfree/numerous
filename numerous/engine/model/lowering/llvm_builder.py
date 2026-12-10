@@ -1,7 +1,7 @@
 from __future__ import print_function
 
 import os
-from ctypes import CFUNCTYPE, POINTER, c_double, c_void_p, c_int64
+from ctypes import CFUNCTYPE, POINTER, c_double, c_int64
 from typing import Optional, Dict, Callable
 
 from llvmlite.ir import LoadInstr
@@ -15,7 +15,7 @@ import numpy as np
 
 import llvmlite.ir as ll
 
-from numerous.engine.model.lowering.llvm_initializer import ee, llvm, target_machine
+from numerous.engine.model.lowering.llvm_initializer import create_execution_engine, llvm
 
 
 LISTING_FILEPATH = "tmp/listings/"
@@ -38,9 +38,9 @@ class LLVMBuilder:
         """
 
         self.loopcount = 0
-        self.detailed_print('Target data: ', target_machine.target_data)
-        self.detailed_print('Target triple: ', target_machine.triple)
         self.module = ll.Module()
+        self.module.triple = llvm.get_default_triple()
+        self.callbacks = []
         self.ext_funcs = {}
         self.states = states
         self.derivatives = derivatives
@@ -114,14 +114,14 @@ class LLVMBuilder:
         name = f_c.native_name
         self.equations_llvm.append(f_c.inspect_llvm())
 
-        f_c_sym = llvm.add_symbol(name, f_c.address)
+        self.callbacks.append(f_c)
+        llvm.add_symbol(name, f_c.address)
         llvm_signature = np.tile(ll.DoubleType(), number_of_args).tolist()
         for i in target_ids:
             llvm_signature[i] = ll.DoubleType().as_pointer()
 
         fnty_c_func = ll.FunctionType(ll.VoidType(),
                                       llvm_signature)
-        fnty_c_func.as_pointer(f_c_sym)
         f_llvm = ll.Function(self.module, fnty_c_func, name=name)
 
         self.ext_funcs[name] = f_llvm
@@ -174,44 +174,11 @@ class LLVMBuilder:
         pmb.populate(pm)
         pm.run(llmod)
 
-        ee.add_module(llmod)
-
-        ee.finalize_object()
-        cfptr = ee.get_function_address("kernel")
-
-        cfptr_var_r = ee.get_function_address("vars_r")
-        cfptr_var_w = ee.get_function_address("vars_w")
-
-        c_float_type = type(np.ctypeslib.as_ctypes(np.float64()))
-
-        diff_ = CFUNCTYPE(POINTER(c_float_type), POINTER(c_float_type), POINTER(c_float_type))(cfptr)
-
-        vars_r = CFUNCTYPE(POINTER(c_float_type), c_int64)(cfptr_var_r)
-
-        vars_w = CFUNCTYPE(c_void_p, c_double, c_int64)(cfptr_var_w)
-
-        n_deriv = self.n_deriv
-
-        @njit('float64[:](float64[:],float64[:])')
-        def diff(y, global_vars):
-            deriv_pointer = diff_(y.ctypes, global_vars.ctypes)
-            return carray(deriv_pointer, (n_deriv,)).copy()
-
-        max_var = self.max_var
-
-        @njit('float64[:]()')
-        def read_variables():
-            variables_pointer = vars_r(0)
-            variables_array = carray(variables_pointer, (max_var,))
-
-            return variables_array.copy()
-
-        @njit('void(float64,int64)')
-        def write_variables(var, idx):
-            vars_w(var, idx)
-
-        return diff, read_variables, write_variables
-        # write_variables
+        engine = create_execution_engine()
+        engine.add_module(llmod)
+        self.detailed_print('Target data: ', engine.target_data)
+        self.detailed_print('Target triple: ', self.module.triple)
+        return bind_model_functions(engine, self.n_deriv, self.max_var, self.callbacks)
 
     def detailed_print(self, *args, sep=' '):
         if config.PRINT_LLVM:
@@ -435,3 +402,34 @@ class LLVMBuilder:
 
     def add_set_mapping(self, args2d, targets2d):
         pass
+
+
+def bind_model_functions(engine, n_deriv, max_var, callbacks=()):
+    engine.finalize_object()
+    double_ptr = POINTER(c_double)
+    diff_ = CFUNCTYPE(double_ptr, double_ptr, double_ptr)(engine.get_function_address("kernel"))
+    vars_r = CFUNCTYPE(double_ptr, c_int64)(engine.get_function_address("vars_r"))
+    vars_w = CFUNCTYPE(None, c_double, c_int64)(engine.get_function_address("vars_w"))
+
+    # Numba embeds the raw addresses in machine code. Retain their owners
+    # on each callable because callers can keep the accessors independently.
+    for entry_point in (diff_, vars_r, vars_w):
+        entry_point._owners = (engine, callbacks)
+
+    @njit('float64[:](float64[:],float64[:])')
+    def diff(y, global_vars):
+        deriv_pointer = diff_(y.ctypes, global_vars.ctypes)
+        return carray(deriv_pointer, (n_deriv,)).copy()
+
+    @njit('float64[:]()')
+    def read_variables():
+        variables_pointer = vars_r(0)
+        variables_array = carray(variables_pointer, (max_var,))
+
+        return variables_array.copy()
+
+    @njit('void(float64,int64)')
+    def write_variables(var, idx):
+        vars_w(var, idx)
+
+    return diff, read_variables, write_variables
